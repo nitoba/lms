@@ -1,5 +1,5 @@
 import { Result } from 'better-result'
-import { CourseDto } from './dto/course.dto'
+import type { CourseDto } from './dto/course.dto'
 
 export abstract class ICoursesModule {
   abstract getCourseById(courseId: string): Promise<Result<CourseDto, string>>

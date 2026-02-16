@@ -1598,48 +1598,6 @@ export function setupEventHandlers(container: DIContainer) {
 }
 ```
 
-### 5.2 Dependency Injection
-
-```typescript
-// src/config/container.ts
-import { Container } from "inversify";
-
-export function setupContainer(): Container {
-  const container = new Container();
-
-  // Shared Infrastructure
-  container.bind<Database>("Database").to(PostgresDatabase).inSingletonScope();
-  container.bind<IEventBus>("EventBus").to(InMemoryEventBus).inSingletonScope();
-  container.bind<ICache>("Cache").to(RedisCache).inSingletonScope();
-
-  // Auth Module
-  container.bind<IUserRepository>("UserRepository").to(PostgresUserRepository);
-  container.bind<IAuthModule>("AuthModule").to(AuthModule).inSingletonScope();
-
-  // Courses Module
-  container
-    .bind<ICourseRepository>("CourseRepository")
-    .to(PostgresCourseRepository);
-  container
-    .bind<ICoursesModule>("CoursesModule")
-    .to(CoursesModule)
-    .inSingletonScope();
-
-  // Progress Module
-  container
-    .bind<IEnrollmentRepository>("EnrollmentRepository")
-    .to(PostgresEnrollmentRepository);
-  container
-    .bind<IProgressModule>("ProgressModule")
-    .to(ProgressModule)
-    .inSingletonScope();
-
-  // ... outros módulos
-
-  return container;
-}
-```
-
 ---
 
 ## 6. INFRAESTRUTURA E DEVOPS

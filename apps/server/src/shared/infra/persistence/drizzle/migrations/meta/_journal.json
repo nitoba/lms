@@ -15,6 +15,13 @@
       "when": 1771277007822,
       "tag": "0001_cynical_wild_pack",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1771280186855,
+      "tag": "0002_courses_search_vector_trigger",
+      "breakpoints": true
     }
   ]
 }

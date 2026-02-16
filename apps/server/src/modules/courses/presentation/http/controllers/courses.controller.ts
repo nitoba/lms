@@ -8,42 +8,65 @@ import {
   Post,
   Put,
   Query,
+  UseGuards,
 } from '@nestjs/common'
 import {
   AllowAnonymous,
   Session,
   type UserSession,
 } from '@thallesp/nestjs-better-auth'
+import { RequirePermission } from '@/modules/auth/presentation/http/decorators/require-permission.decorator'
+import { PermissionsGuard } from '@/modules/auth/presentation/http/guards/permissions.guard'
 import { CoursesService } from '@/modules/courses/application/services/courses.service'
+import { LessonsService } from '@/modules/courses/application/services/lessons.service'
+import { ReviewsService } from '@/modules/courses/application/services/reviews.service'
 import {
+  type CreateCourseDto,
+  type CreateLessonDto,
+  type CreateModuleDto,
   createCourseSchema,
   createLessonSchema,
   createModuleSchema,
+  type ListCoursesQueryDto,
   listCoursesQuerySchema,
+  type SearchCoursesQueryDto,
   searchCoursesQuerySchema,
+  type UpdateCourseDto,
+  type UpdateLessonDto,
+  type UpdateModuleDto,
+  type UpsertReviewDto,
   updateCourseSchema,
   updateLessonSchema,
   updateModuleSchema,
   upsertReviewSchema,
 } from '../dto/courses.schemas'
-import { validateSchema } from '../dto/zod-validate'
+import { ZodValidationPipe } from '../pipes/zod-validation.pipe'
 
 @Controller('api/courses')
+@UseGuards(PermissionsGuard)
 export class CoursesController {
-  constructor(private readonly coursesService: CoursesService) {}
+  constructor(
+    private readonly coursesService: CoursesService,
+    private readonly lessonsService: LessonsService,
+    private readonly reviewsService: ReviewsService,
+  ) {}
 
   @Get()
   @AllowAnonymous()
-  async findAll(@Query() query: unknown) {
-    const filters = validateSchema(listCoursesQuerySchema, query)
-    return this.coursesService.listPublishedCourses(filters)
+  async findAll(
+    @Query(new ZodValidationPipe(listCoursesQuerySchema))
+    query: ListCoursesQueryDto,
+  ) {
+    return this.coursesService.listPublishedCourses(query)
   }
 
   @Get('search')
   @AllowAnonymous()
-  async search(@Query() query: unknown) {
-    const filters = validateSchema(searchCoursesQuerySchema, query)
-    return this.coursesService.searchCourses(filters)
+  async search(
+    @Query(new ZodValidationPipe(searchCoursesQuerySchema))
+    query: SearchCoursesQueryDto,
+  ) {
+    return this.coursesService.searchCourses(query)
   }
 
   @Get('categories')
@@ -59,24 +82,28 @@ export class CoursesController {
   }
 
   @Post()
-  async create(@Body() body: unknown, @Session() session: UserSession) {
-    const payload = validateSchema(createCourseSchema, body)
-
-    return this.coursesService.createCourse(payload, session.user.id)
+  @RequirePermission('course', 'create')
+  async create(
+    @Body(new ZodValidationPipe(createCourseSchema))
+    body: CreateCourseDto,
+    @Session() session: UserSession,
+  ) {
+    return this.coursesService.createCourse(body, session.user.id)
   }
 
   @Put(':id')
+  @RequirePermission('course', 'update', 'params.id')
   async update(
     @Param('id', ParseUUIDPipe) id: string,
-    @Body() body: unknown,
+    @Body(new ZodValidationPipe(updateCourseSchema))
+    body: UpdateCourseDto,
     @Session() session: UserSession,
   ) {
-    const payload = validateSchema(updateCourseSchema, body)
-
-    return this.coursesService.updateCourse(id, payload, session.user.id)
+    return this.coursesService.updateCourse(id, body, session.user.id)
   }
 
   @Delete(':id')
+  @RequirePermission('course', 'delete', 'params.id')
   async delete(
     @Param('id', ParseUUIDPipe) id: string,
     @Session() session: UserSession,
@@ -86,6 +113,7 @@ export class CoursesController {
   }
 
   @Post(':id/publish')
+  @RequirePermission('course', 'publish', 'params.id')
   async publish(
     @Param('id', ParseUUIDPipe) id: string,
     @Session() session: UserSession,
@@ -94,6 +122,7 @@ export class CoursesController {
   }
 
   @Post(':id/unpublish')
+  @RequirePermission('course', 'unpublish', 'params.id')
   async unpublish(
     @Param('id', ParseUUIDPipe) id: string,
     @Session() session: UserSession,
@@ -104,44 +133,45 @@ export class CoursesController {
   @Get(':id/modules')
   @AllowAnonymous()
   async listModules(@Param('id', ParseUUIDPipe) id: string) {
-    return this.coursesService.getPublicCourseModules(id)
+    return this.lessonsService.getPublicCourseModules(id)
   }
 
   @Post(':id/modules')
+  @RequirePermission('module', 'create', 'params.id')
   async createModule(
     @Param('id', ParseUUIDPipe) id: string,
-    @Body() body: unknown,
+    @Body(new ZodValidationPipe(createModuleSchema))
+    body: CreateModuleDto,
     @Session() session: UserSession,
   ) {
-    const payload = validateSchema(createModuleSchema, body)
-
-    return this.coursesService.createModule(id, payload, session.user.id)
+    return this.lessonsService.createModule(id, body, session.user.id)
   }
 
   @Put(':courseId/modules/:moduleId')
+  @RequirePermission('module', 'update', 'params.moduleId')
   async updateModule(
     @Param('courseId', ParseUUIDPipe) courseId: string,
     @Param('moduleId', ParseUUIDPipe) moduleId: string,
-    @Body() body: unknown,
+    @Body(new ZodValidationPipe(updateModuleSchema))
+    body: UpdateModuleDto,
     @Session() session: UserSession,
   ) {
-    const payload = validateSchema(updateModuleSchema, body)
-
-    return this.coursesService.updateModule(
+    return this.lessonsService.updateModule(
       courseId,
       moduleId,
-      payload,
+      body,
       session.user.id,
     )
   }
 
   @Delete(':courseId/modules/:moduleId')
+  @RequirePermission('module', 'delete', 'params.moduleId')
   async deleteModule(
     @Param('courseId', ParseUUIDPipe) courseId: string,
     @Param('moduleId', ParseUUIDPipe) moduleId: string,
     @Session() session: UserSession,
   ) {
-    await this.coursesService.deleteModule(courseId, moduleId, session.user.id)
+    await this.lessonsService.deleteModule(courseId, moduleId, session.user.id)
     return { success: true }
   }
 
@@ -151,53 +181,54 @@ export class CoursesController {
     @Param('courseId', ParseUUIDPipe) courseId: string,
     @Param('moduleId', ParseUUIDPipe) moduleId: string,
   ) {
-    return this.coursesService.getPublicModuleLessons(courseId, moduleId)
+    return this.lessonsService.getPublicModuleLessons(courseId, moduleId)
   }
 
   @Post(':courseId/modules/:moduleId/lessons')
+  @RequirePermission('lesson', 'create', 'params.moduleId')
   async createLesson(
     @Param('courseId', ParseUUIDPipe) courseId: string,
     @Param('moduleId', ParseUUIDPipe) moduleId: string,
-    @Body() body: unknown,
+    @Body(new ZodValidationPipe(createLessonSchema))
+    body: CreateLessonDto,
     @Session() session: UserSession,
   ) {
-    const payload = validateSchema(createLessonSchema, body)
-
-    return this.coursesService.createLesson(
+    return this.lessonsService.createLesson(
       courseId,
       moduleId,
-      payload,
+      body,
       session.user.id,
     )
   }
 
   @Put(':courseId/modules/:moduleId/lessons/:lessonId')
+  @RequirePermission('lesson', 'update', 'params.lessonId')
   async updateLesson(
     @Param('courseId', ParseUUIDPipe) courseId: string,
     @Param('moduleId', ParseUUIDPipe) moduleId: string,
     @Param('lessonId', ParseUUIDPipe) lessonId: string,
-    @Body() body: unknown,
+    @Body(new ZodValidationPipe(updateLessonSchema))
+    body: UpdateLessonDto,
     @Session() session: UserSession,
   ) {
-    const payload = validateSchema(updateLessonSchema, body)
-
-    return this.coursesService.updateLesson(
+    return this.lessonsService.updateLesson(
       courseId,
       moduleId,
       lessonId,
-      payload,
+      body,
       session.user.id,
     )
   }
 
   @Delete(':courseId/modules/:moduleId/lessons/:lessonId')
+  @RequirePermission('lesson', 'delete', 'params.lessonId')
   async deleteLesson(
     @Param('courseId', ParseUUIDPipe) courseId: string,
     @Param('moduleId', ParseUUIDPipe) moduleId: string,
     @Param('lessonId', ParseUUIDPipe) lessonId: string,
     @Session() session: UserSession,
   ) {
-    await this.coursesService.deleteLesson(
+    await this.lessonsService.deleteLesson(
       courseId,
       moduleId,
       lessonId,
@@ -210,17 +241,17 @@ export class CoursesController {
   @Get(':id/reviews')
   @AllowAnonymous()
   async listReviews(@Param('id', ParseUUIDPipe) id: string) {
-    return this.coursesService.listReviews(id)
+    return this.reviewsService.listReviews(id)
   }
 
   @Post(':id/reviews')
+  @RequirePermission('review', 'create', 'params.id')
   async upsertReview(
     @Param('id', ParseUUIDPipe) id: string,
-    @Body() body: unknown,
+    @Body(new ZodValidationPipe(upsertReviewSchema))
+    body: UpsertReviewDto,
     @Session() session: UserSession,
   ) {
-    const payload = validateSchema(upsertReviewSchema, body)
-
-    return this.coursesService.upsertReview(id, session.user.id, payload)
+    return this.reviewsService.upsertReview(id, session.user.id, body)
   }
 }

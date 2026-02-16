@@ -17,6 +17,7 @@ import {
 import { PermissionsService } from './application/services/permissions.service'
 import { createAuth } from './infra/auth/better-auth.config'
 import { RolesController } from './presentation/http/controllers/roles.controller'
+import { PermissionsGuard } from './presentation/http/guards/permissions.guard'
 
 @Module({
   imports: [
@@ -40,11 +41,12 @@ import { RolesController } from './presentation/http/controllers/roles.controlle
   controllers: [RolesController],
   providers: [
     PermissionsService,
+    PermissionsGuard,
     {
       provide: APP_GUARD,
       useClass: AuthGuard,
     },
   ],
-  exports: [BetterAuthModule, PermissionsService],
+  exports: [BetterAuthModule, PermissionsService, PermissionsGuard],
 })
 export class AuthModule {}

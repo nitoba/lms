@@ -36,6 +36,10 @@ export type AppPermissionsDefinition = {
     dataType: any
     action: 'create' | 'read' | 'update' | 'delete' | 'reorder'
   }
+  review: {
+    dataType: any
+    action: 'create' | 'read' | 'update' | 'delete'
+  }
 
   // Enrollments & Progress
   enrollment: {
