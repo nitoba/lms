@@ -3,6 +3,7 @@ import { APP_FILTER, APP_INTERCEPTOR } from '@nestjs/core/constants'
 import { ClsPluginTransactional } from '@nestjs-cls/transactional/dist/src/lib/plugin-transactional'
 import { TransactionalAdapterDrizzleOrm } from '@nestjs-cls/transactional-adapter-drizzle-orm'
 import { ClsModule } from 'nestjs-cls'
+import { AssessmentModule } from './modules/assessment/assessment.module'
 import { AuthModule } from './modules/auth/auth.module'
 import { CoursesModule } from './modules/courses/courses.module'
 import { ProgressModule } from './modules/progress/progress.module'
@@ -23,6 +24,7 @@ import { LoggerModule } from './shared/logger/logger.module'
     PersistenceModule,
     LoggerModule,
     AuthModule,
+    AssessmentModule,
     CoursesModule,
     ProgressModule,
     ClsModule.forRoot({
