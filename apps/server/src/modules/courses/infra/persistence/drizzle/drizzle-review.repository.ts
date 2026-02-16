@@ -9,6 +9,7 @@ import {
 import { courses, reviews } from '@/shared/infra/persistence/drizzle/schema'
 import { DBSchema } from '@/shared/infra/persistence/drizzle/types'
 import { DB_CONNECTION } from '@/shared/infra/persistence/persistence.module'
+import { toDecimalString, toNumber } from '@/shared/utils/value-transformers'
 
 @Injectable()
 export class DrizzleReviewRepository implements IReviewRepository {
@@ -63,8 +64,8 @@ export class DrizzleReviewRepository implements IReviewRepository {
     await this.db
       .update(courses)
       .set({
-        totalReviews: this.toNumber(aggregated?.totalReviews),
-        rating: this.toDecimalString(this.toNumber(aggregated?.averageRating)),
+        totalReviews: toNumber(aggregated?.totalReviews),
+        rating: toDecimalString(toNumber(aggregated?.averageRating)),
         updatedAt: new Date(),
       })
       .where(eq(courses.id, courseId))
@@ -80,23 +81,5 @@ export class DrizzleReviewRepository implements IReviewRepository {
       createdAt: row.createdAt ?? null,
       updatedAt: row.updatedAt ?? null,
     }
-  }
-
-  private toDecimalString(value?: number): string | undefined {
-    if (typeof value !== 'number' || Number.isNaN(value)) {
-      return undefined
-    }
-
-    return value.toFixed(2)
-  }
-
-  private toNumber(value: unknown): number {
-    const normalized = Number(value ?? 0)
-
-    if (Number.isNaN(normalized)) {
-      return 0
-    }
-
-    return normalized
   }
 }

@@ -10,6 +10,11 @@ import {
 import { enrollments } from '@/shared/infra/persistence/drizzle/schema'
 import { DBSchema } from '@/shared/infra/persistence/drizzle/types'
 import { DB_CONNECTION } from '@/shared/infra/persistence/persistence.module'
+import {
+  toDecimalString,
+  toNumber,
+  toRecord,
+} from '@/shared/utils/value-transformers'
 
 @Injectable()
 export class DrizzleEnrollmentRepository implements IEnrollmentRepository {
@@ -29,7 +34,7 @@ export class DrizzleEnrollmentRepository implements IEnrollmentRepository {
         timeSpentSeconds: 0,
         paymentStatus: input.paymentStatus,
         paymentId: input.paymentId,
-        amountPaid: this.toDecimalString(input.amountPaid),
+        amountPaid: toDecimalString(input.amountPaid),
         metadata: input.metadata ?? {},
       })
       .returning()
@@ -123,14 +128,14 @@ export class DrizzleEnrollmentRepository implements IEnrollmentRepository {
       completedAt: input.completedAt,
       lastAccessedAt: input.lastAccessedAt,
       status: input.status,
-      progressPercentage: this.toDecimalString(input.progressPercentage),
+      progressPercentage: toDecimalString(input.progressPercentage),
       timeSpentSeconds: input.timeSpentSeconds,
       certificateIssued: input.certificateIssued,
       certificateUrl: input.certificateUrl,
       certificateIssuedAt: input.certificateIssuedAt,
       paymentStatus: input.paymentStatus,
       paymentId: input.paymentId,
-      amountPaid: this.toDecimalString(input.amountPaid),
+      amountPaid: toDecimalString(input.amountPaid),
       metadata: input.metadata,
       updatedAt: new Date(),
     }
@@ -146,48 +151,17 @@ export class DrizzleEnrollmentRepository implements IEnrollmentRepository {
       completedAt: row.completedAt ?? null,
       lastAccessedAt: row.lastAccessedAt ?? null,
       status: (row.status as EnrollmentDto['status']) ?? 'enrolled',
-      progressPercentage: this.toNumber(row.progressPercentage),
+      progressPercentage: toNumber(row.progressPercentage),
       timeSpentSeconds: row.timeSpentSeconds ?? 0,
       certificateIssued: row.certificateIssued ?? false,
       certificateUrl: row.certificateUrl ?? null,
       certificateIssuedAt: row.certificateIssuedAt ?? null,
       paymentStatus: row.paymentStatus ?? null,
       paymentId: row.paymentId ?? null,
-      amountPaid:
-        row.amountPaid === null ? null : this.toNumber(row.amountPaid),
-      metadata: this.toRecord(row.metadata),
+      amountPaid: row.amountPaid === null ? null : toNumber(row.amountPaid),
+      metadata: toRecord(row.metadata),
       createdAt: row.createdAt ?? null,
       updatedAt: row.updatedAt ?? null,
     }
-  }
-
-  private toRecord(value: unknown): Record<string, unknown> {
-    if (typeof value !== 'object' || value === null || Array.isArray(value)) {
-      return {}
-    }
-
-    return value as Record<string, unknown>
-  }
-
-  private toDecimalString(value?: number | null): string | null | undefined {
-    if (value === null) {
-      return null
-    }
-
-    if (typeof value !== 'number' || Number.isNaN(value)) {
-      return undefined
-    }
-
-    return value.toFixed(2)
-  }
-
-  private toNumber(value: unknown): number {
-    const normalized = Number(value ?? 0)
-
-    if (Number.isNaN(normalized)) {
-      return 0
-    }
-
-    return normalized
   }
 }

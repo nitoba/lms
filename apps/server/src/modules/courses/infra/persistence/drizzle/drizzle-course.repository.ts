@@ -15,6 +15,11 @@ import {
 import { categories, courses } from '@/shared/infra/persistence/drizzle/schema'
 import { DBSchema } from '@/shared/infra/persistence/drizzle/types'
 import { DB_CONNECTION } from '@/shared/infra/persistence/persistence.module'
+import {
+  toDecimalString,
+  toNumber,
+  toRecord,
+} from '@/shared/utils/value-transformers'
 
 @Injectable()
 export class DrizzleCourseRepository implements ICourseRepository {
@@ -140,9 +145,9 @@ export class DrizzleCourseRepository implements ICourseRepository {
         previewVideoUrl: input.previewVideoUrl,
         level: input.level,
         language: input.language,
-        price: this.toDecimalString(input.price),
+        price: toDecimalString(input.price),
         currency: input.currency,
-        discountPrice: this.toDecimalString(input.discountPrice),
+        discountPrice: toDecimalString(input.discountPrice),
         durationMinutes: input.durationMinutes,
         maxStudents: input.maxStudents,
         metadata: input.metadata ?? {},
@@ -178,9 +183,9 @@ export class DrizzleCourseRepository implements ICourseRepository {
         previewVideoUrl: input.previewVideoUrl,
         level: input.level,
         language: input.language,
-        price: this.toDecimalString(input.price),
+        price: toDecimalString(input.price),
         currency: input.currency,
-        discountPrice: this.toDecimalString(input.discountPrice),
+        discountPrice: toDecimalString(input.discountPrice),
         durationMinutes: input.durationMinutes,
         maxStudents: input.maxStudents,
         metadata: input.metadata,
@@ -298,20 +303,20 @@ export class DrizzleCourseRepository implements ICourseRepository {
       previewVideoUrl: row.previewVideoUrl ?? null,
       level: (row.level as CourseDto['level']) ?? null,
       language: row.language ?? null,
-      price: this.toNumber(row.price),
+      price: toNumber(row.price),
       currency: row.currency ?? null,
       discountPrice:
-        row.discountPrice === null ? null : this.toNumber(row.discountPrice),
+        row.discountPrice === null ? null : toNumber(row.discountPrice),
       status: (row.status as CourseDto['status']) ?? null,
       isPublished: row.isPublished ?? false,
       publishedAt: row.publishedAt ?? null,
       durationMinutes: row.durationMinutes ?? null,
       totalLessons: row.totalLessons ?? 0,
-      rating: this.toNumber(row.rating),
+      rating: toNumber(row.rating),
       totalReviews: row.totalReviews ?? 0,
       totalEnrollments: row.totalEnrollments ?? 0,
       maxStudents: row.maxStudents ?? null,
-      metadata: this.toRecord(row.metadata),
+      metadata: toRecord(row.metadata),
       createdAt: row.createdAt ?? null,
       updatedAt: row.updatedAt ?? null,
     }
@@ -328,31 +333,5 @@ export class DrizzleCourseRepository implements ICourseRepository {
       orderIndex: row.orderIndex ?? 0,
       createdAt: row.createdAt ?? null,
     }
-  }
-
-  private toRecord(value: unknown): Record<string, unknown> {
-    if (typeof value !== 'object' || value === null || Array.isArray(value)) {
-      return {}
-    }
-
-    return value as Record<string, unknown>
-  }
-
-  private toDecimalString(value?: number): string | undefined {
-    if (typeof value !== 'number' || Number.isNaN(value)) {
-      return undefined
-    }
-
-    return value.toFixed(2)
-  }
-
-  private toNumber(value: unknown): number {
-    const normalized = Number(value ?? 0)
-
-    if (Number.isNaN(normalized)) {
-      return 0
-    }
-
-    return normalized
   }
 }

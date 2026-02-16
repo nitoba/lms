@@ -19,6 +19,7 @@ import {
 } from '@/shared/infra/persistence/drizzle/schema'
 import { DBSchema } from '@/shared/infra/persistence/drizzle/types'
 import { DB_CONNECTION } from '@/shared/infra/persistence/persistence.module'
+import { toNumber, toRecord } from '@/shared/utils/value-transformers'
 
 @Injectable()
 export class DrizzleLessonRepository implements ILessonRepository {
@@ -206,7 +207,7 @@ export class DrizzleLessonRepository implements ILessonRepository {
     await this.db
       .update(courses)
       .set({
-        totalLessons: this.toNumber(aggregated?.total),
+        totalLessons: toNumber(aggregated?.total),
         updatedAt: new Date(),
       })
       .where(eq(courses.id, courseId))
@@ -220,7 +221,7 @@ export class DrizzleLessonRepository implements ILessonRepository {
       .from(courseModules)
       .where(eq(courseModules.courseId, courseId))
 
-    return this.toNumber(result?.maxOrder) + 1
+    return toNumber(result?.maxOrder) + 1
   }
 
   private async getNextLessonOrderIndex(moduleId: string): Promise<number> {
@@ -231,7 +232,7 @@ export class DrizzleLessonRepository implements ILessonRepository {
       .from(lessons)
       .where(eq(lessons.moduleId, moduleId))
 
-    return this.toNumber(result?.maxOrder) + 1
+    return toNumber(result?.maxOrder) + 1
   }
 
   private toCourseModuleDto(
@@ -259,27 +260,9 @@ export class DrizzleLessonRepository implements ILessonRepository {
       durationMinutes: row.durationMinutes ?? null,
       orderIndex: row.orderIndex,
       isPreview: row.isPreview ?? false,
-      metadata: this.toRecord(row.metadata),
+      metadata: toRecord(row.metadata),
       createdAt: row.createdAt ?? null,
       updatedAt: row.updatedAt ?? null,
     }
-  }
-
-  private toRecord(value: unknown): Record<string, unknown> {
-    if (typeof value !== 'object' || value === null || Array.isArray(value)) {
-      return {}
-    }
-
-    return value as Record<string, unknown>
-  }
-
-  private toNumber(value: unknown): number {
-    const normalized = Number(value ?? 0)
-
-    if (Number.isNaN(normalized)) {
-      return 0
-    }
-
-    return normalized
   }
 }

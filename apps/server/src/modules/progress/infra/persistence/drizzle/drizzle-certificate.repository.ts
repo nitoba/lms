@@ -9,6 +9,7 @@ import {
 import { certificates } from '@/shared/infra/persistence/drizzle/schema'
 import { DBSchema } from '@/shared/infra/persistence/drizzle/types'
 import { DB_CONNECTION } from '@/shared/infra/persistence/persistence.module'
+import { toRecord } from '@/shared/utils/value-transformers'
 
 @Injectable()
 export class DrizzleCertificateRepository implements ICertificateRepository {
@@ -98,15 +99,7 @@ export class DrizzleCertificateRepository implements ICertificateRepository {
       issuedAt: row.issuedAt ?? null,
       pdfUrl: row.pdfUrl ?? null,
       verificationCode: row.verificationCode ?? null,
-      metadata: this.toRecord(row.metadata),
+      metadata: toRecord(row.metadata),
     }
-  }
-
-  private toRecord(value: unknown): Record<string, unknown> {
-    if (typeof value !== 'object' || value === null || Array.isArray(value)) {
-      return {}
-    }
-
-    return value as Record<string, unknown>
   }
 }

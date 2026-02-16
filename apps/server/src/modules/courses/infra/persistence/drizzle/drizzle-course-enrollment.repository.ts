@@ -9,6 +9,7 @@ import {
 } from '@/shared/infra/persistence/drizzle/schema'
 import { DBSchema } from '@/shared/infra/persistence/drizzle/types'
 import { DB_CONNECTION } from '@/shared/infra/persistence/persistence.module'
+import { toNumber } from '@/shared/utils/value-transformers'
 
 @Injectable()
 export class DrizzleCourseEnrollmentRepository
@@ -32,7 +33,7 @@ export class DrizzleCourseEnrollmentRepository
         ),
       )
 
-    return this.toNumber(result?.total)
+    return toNumber(result?.total)
   }
 
   async countCompletedPrerequisites(
@@ -59,7 +60,7 @@ export class DrizzleCourseEnrollmentRepository
         ),
       )
 
-    return this.toNumber(result?.total)
+    return toNumber(result?.total)
   }
 
   async incrementEnrollmentCount(courseId: string): Promise<void> {
@@ -70,15 +71,5 @@ export class DrizzleCourseEnrollmentRepository
         updatedAt: new Date(),
       })
       .where(eq(courses.id, courseId))
-  }
-
-  private toNumber(value: unknown): number {
-    const normalized = Number(value ?? 0)
-
-    if (Number.isNaN(normalized)) {
-      return 0
-    }
-
-    return normalized
   }
 }

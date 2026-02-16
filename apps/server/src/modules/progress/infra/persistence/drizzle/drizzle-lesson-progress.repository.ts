@@ -19,6 +19,11 @@ import {
 } from '@/shared/infra/persistence/drizzle/schema'
 import { DBSchema } from '@/shared/infra/persistence/drizzle/types'
 import { DB_CONNECTION } from '@/shared/infra/persistence/persistence.module'
+import {
+  toDecimalString,
+  toNumber,
+  toRecord,
+} from '@/shared/utils/value-transformers'
 
 @Injectable()
 export class DrizzleLessonProgressRepository
@@ -78,7 +83,7 @@ export class DrizzleLessonProgressRepository
         userId: input.userId,
         lessonId: input.lessonId,
         status: input.status,
-        progressPercentage: this.toDecimalString(input.progressPercentage),
+        progressPercentage: toDecimalString(input.progressPercentage),
         lastPositionSeconds: input.lastPositionSeconds,
         timeSpentSeconds: input.timeSpentSeconds,
         attempts: input.attempts,
@@ -91,7 +96,7 @@ export class DrizzleLessonProgressRepository
         set: {
           enrollmentId: input.enrollmentId,
           status: input.status,
-          progressPercentage: this.toDecimalString(input.progressPercentage),
+          progressPercentage: toDecimalString(input.progressPercentage),
           lastPositionSeconds: input.lastPositionSeconds,
           timeSpentSeconds: input.timeSpentSeconds,
           attempts: input.attempts,
@@ -127,7 +132,7 @@ export class DrizzleLessonProgressRepository
       .innerJoin(modules, eq(lessons.moduleId, modules.id))
       .where(eq(modules.courseId, courseId))
 
-    return this.toNumber(row?.total)
+    return toNumber(row?.total)
   }
 
   async countCompletedLessons(
@@ -149,7 +154,7 @@ export class DrizzleLessonProgressRepository
         ),
       )
 
-    return this.toNumber(row?.total)
+    return toNumber(row?.total)
   }
 
   async sumTimeSpentInCourse(
@@ -167,7 +172,7 @@ export class DrizzleLessonProgressRepository
         and(eq(lessonProgress.userId, userId), eq(modules.courseId, courseId)),
       )
 
-    return this.toNumber(row?.total)
+    return toNumber(row?.total)
   }
 
   async listCourseLessonsWithProgress(
@@ -208,7 +213,7 @@ export class DrizzleLessonProgressRepository
       lessonOrderIndex: row.lessonOrderIndex,
       status:
         (row.status as CourseProgressLessonDto['status']) ?? 'not_started',
-      progressPercentage: this.toNumber(row.progressPercentage),
+      progressPercentage: toNumber(row.progressPercentage),
       lastPositionSeconds: row.lastPositionSeconds ?? 0,
       timeSpentSeconds: row.timeSpentSeconds ?? 0,
       startedAt: row.startedAt ?? null,
@@ -225,37 +230,15 @@ export class DrizzleLessonProgressRepository
       userId: row.userId,
       lessonId: row.lessonId,
       status: (row.status as LessonProgressDto['status']) ?? 'not_started',
-      progressPercentage: this.toNumber(row.progressPercentage),
+      progressPercentage: toNumber(row.progressPercentage),
       lastPositionSeconds: row.lastPositionSeconds ?? 0,
       timeSpentSeconds: row.timeSpentSeconds ?? 0,
       attempts: row.attempts ?? 0,
       startedAt: row.startedAt ?? null,
       completedAt: row.completedAt ?? null,
-      metadata: this.toRecord(row.metadata),
+      metadata: toRecord(row.metadata),
       createdAt: row.createdAt ?? null,
       updatedAt: row.updatedAt ?? null,
     }
-  }
-
-  private toRecord(value: unknown): Record<string, unknown> {
-    if (typeof value !== 'object' || value === null || Array.isArray(value)) {
-      return {}
-    }
-
-    return value as Record<string, unknown>
-  }
-
-  private toDecimalString(value: number): string {
-    return value.toFixed(2)
-  }
-
-  private toNumber(value: unknown): number {
-    const normalized = Number(value ?? 0)
-
-    if (Number.isNaN(normalized)) {
-      return 0
-    }
-
-    return normalized
   }
 }
