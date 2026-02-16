@@ -6,9 +6,9 @@ import {
   AuthModule as BetterAuthModule,
 } from '@thallesp/nestjs-better-auth'
 import { NodePgDatabase } from 'drizzle-orm/node-postgres'
-import * as schema from '@/modules/auth/infra/persistence/drizzle/schemas'
 import { EnvModule } from '@/shared/env/env.module'
 import { EnvService } from '@/shared/env/env.service'
+import * as schema from '@/shared/infra/persistence/drizzle/schema/auth.schema'
 import {
   DB_CONNECTION,
   PersistenceModule,

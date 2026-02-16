@@ -1,0 +1,15 @@
+import { BadRequestException } from '@nestjs/common'
+import z from 'zod'
+
+export function validateSchema<T>(schema: z.ZodType<T>, value: unknown): T {
+  const result = schema.safeParse(value)
+
+  if (!result.success) {
+    throw new BadRequestException({
+      message: 'Validation failed',
+      errors: result.error.flatten(),
+    })
+  }
+
+  return result.data
+}

@@ -4,8 +4,11 @@ import { ClsPluginTransactional } from '@nestjs-cls/transactional/dist/src/lib/p
 import { TransactionalAdapterDrizzleOrm } from '@nestjs-cls/transactional-adapter-drizzle-orm'
 import { ClsModule } from 'nestjs-cls'
 import { AuthModule } from './modules/auth/auth.module'
+import { CoursesModule } from './modules/courses/courses.module'
 import { EnvModule } from './shared/env/env.module'
 import { GlobalExceptionFilter } from './shared/http/filters/global-exceptions.filter'
+import { IEventBus } from './shared/infra/event-bus/event-bus'
+import { InMemoryEventBus } from './shared/infra/event-bus/in-memory-event-bus'
 import {
   DB_CONNECTION,
   PersistenceModule,
@@ -19,6 +22,7 @@ import { LoggerModule } from './shared/logger/logger.module'
     PersistenceModule,
     LoggerModule,
     AuthModule,
+    CoursesModule,
     ClsModule.forRoot({
       global: true,
       plugins: [
@@ -32,6 +36,11 @@ import { LoggerModule } from './shared/logger/logger.module'
     }),
   ],
   providers: [
+    InMemoryEventBus,
+    {
+      provide: IEventBus,
+      useExisting: InMemoryEventBus,
+    },
     {
       provide: APP_FILTER,
       useClass: GlobalExceptionFilter,
