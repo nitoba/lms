@@ -1,0 +1,22 @@
+name: lms
+
+services:
+  lms-db:
+    image: public.ecr.aws/bitnami/postgresql:18
+    container_name: lms-db
+    environment:
+      POSTGRES_DB: lms
+      POSTGRES_USER: docker
+      POSTGRES_PASSWORD: docker
+    ports:
+      - "5432:5432"
+    volumes:
+      - lms_db_data:/bitnami/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U docker -d lms"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  lms_db_data:
