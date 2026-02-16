@@ -4,14 +4,12 @@ import { apiReference } from '@scalar/nestjs-api-reference'
 import { AuthService } from '@thallesp/nestjs-better-auth'
 import { merge } from 'es-toolkit/compat'
 import { Auth } from '@/modules/auth/infra/auth/better-auth.config'
-import { EnvService } from '../env/env.service'
 
 export class OpenAPIService {
   constructor(private readonly app: INestApplication) {}
 
   async addDocumentation() {
     const authService = this.app.get(AuthService<Auth>)
-    const envService = this.app.get(EnvService)
 
     const config = new DocumentBuilder()
       .setTitle('LMS API')

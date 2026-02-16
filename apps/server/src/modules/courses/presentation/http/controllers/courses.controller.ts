@@ -20,6 +20,7 @@ import { PermissionsGuard } from '@/modules/auth/presentation/http/guards/permis
 import { CoursesService } from '@/modules/courses/application/services/courses.service'
 import { LessonsService } from '@/modules/courses/application/services/lessons.service'
 import { ReviewsService } from '@/modules/courses/application/services/reviews.service'
+import { ZodValidationPipe } from '@/shared/http/pipes/zod-validation.pipe'
 import {
   type CreateCourseDto,
   type CreateLessonDto,
@@ -40,7 +41,6 @@ import {
   updateModuleSchema,
   upsertReviewSchema,
 } from '../dto/courses.schemas'
-import { ZodValidationPipe } from '../pipes/zod-validation.pipe'
 
 @Controller('api/courses')
 @UseGuards(PermissionsGuard)

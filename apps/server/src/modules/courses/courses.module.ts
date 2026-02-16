@@ -4,6 +4,7 @@ import { CoursesService } from '@/modules/courses/application/services/courses.s
 import { EnrollmentsService } from '@/modules/courses/application/services/enrollments.service'
 import { LessonsService } from '@/modules/courses/application/services/lessons.service'
 import { ReviewsService } from '@/modules/courses/application/services/reviews.service'
+import { ICoursesModule } from '@/modules/courses/contracts/i-courses.module'
 import { DrizzleCourseRepository } from '@/modules/courses/infra/persistence/drizzle/drizzle-course.repository'
 import { DrizzleCourseEnrollmentRepository } from '@/modules/courses/infra/persistence/drizzle/drizzle-course-enrollment.repository'
 import { DrizzleLessonRepository } from '@/modules/courses/infra/persistence/drizzle/drizzle-lesson.repository'
@@ -42,6 +43,10 @@ import { IReviewRepository } from './domain/repositories/review-repository.abstr
       provide: ICourseEnrollmentRepository,
       useExisting: DrizzleCourseEnrollmentRepository,
     },
+    {
+      provide: ICoursesModule,
+      useExisting: CoursesService,
+    },
   ],
   exports: [
     CoursesService,
@@ -52,6 +57,7 @@ import { IReviewRepository } from './domain/repositories/review-repository.abstr
     ILessonRepository,
     IReviewRepository,
     ICourseEnrollmentRepository,
+    ICoursesModule,
   ],
 })
 export class CoursesModule {}

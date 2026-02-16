@@ -5,6 +5,7 @@ import { TransactionalAdapterDrizzleOrm } from '@nestjs-cls/transactional-adapte
 import { ClsModule } from 'nestjs-cls'
 import { AuthModule } from './modules/auth/auth.module'
 import { CoursesModule } from './modules/courses/courses.module'
+import { ProgressModule } from './modules/progress/progress.module'
 import { EnvModule } from './shared/env/env.module'
 import { GlobalExceptionFilter } from './shared/http/filters/global-exceptions.filter'
 import { IEventBus } from './shared/infra/event-bus/event-bus'
@@ -23,6 +24,7 @@ import { LoggerModule } from './shared/logger/logger.module'
     LoggerModule,
     AuthModule,
     CoursesModule,
+    ProgressModule,
     ClsModule.forRoot({
       global: true,
       plugins: [

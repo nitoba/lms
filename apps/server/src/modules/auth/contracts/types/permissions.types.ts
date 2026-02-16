@@ -50,6 +50,10 @@ export type AppPermissionsDefinition = {
     dataType: any
     action: 'read' | 'update' | 'reset'
   }
+  certificate: {
+    dataType: any
+    action: 'read' | 'issue' | 'revoke'
+  }
 
   // Assessments
   assessment: {
