@@ -50,14 +50,15 @@ export const requestLogFormat = printf((info) => {
   return `${colors.reset}[${timestamp}] ${methodColor}${method}${colors.reset} ${url} ${statusColor}${statusCode}${colors.reset} ${durationColor}${duration}ms${colors.reset} | ${userLabel} ${sizeLabel}`
 })
 
-const consoleFormat = combine(
-  timestamp({ format: 'YYYY-MM-DD HH:mm:ss' }),
-  errors({ stack: true }),
-  nestWinstonModuleUtilities.format.nestLike('LMS', {
-    colors: true,
-    prettyPrint: true,
-  }),
-)
+const consoleFormat = (serviceName: string) =>
+  combine(
+    timestamp({ format: 'YYYY-MM-DD HH:mm:ss' }),
+    errors({ stack: true }),
+    nestWinstonModuleUtilities.format.nestLike(serviceName, {
+      colors: true,
+      prettyPrint: true,
+    }),
+  )
 
 const fileFormat = combine(
   timestamp({ format: 'YYYY-MM-DD HH:mm:ss' }),
@@ -67,28 +68,32 @@ const fileFormat = combine(
 
 const isDevelopment = process.env.NODE_ENV !== 'production'
 
-export const winstonConfig = {
-  transports: [
-    new winston.transports.Console({
-      format: isDevelopment ? consoleFormat : combine(timestamp(), json()),
-      level: isDevelopment ? 'info' : 'debug',
-    }),
-    new winston.transports.File({
-      filename: 'logs/error.log',
-      level: 'error',
-      format: fileFormat,
-    }),
-    new winston.transports.File({
-      filename: 'logs/combined.log',
-      format: fileFormat,
-    }),
-  ],
-  exceptionHandlers: [
-    new winston.transports.File({ filename: 'logs/exceptions.log' }),
-  ],
-  rejectionHandlers: [
-    new winston.transports.File({ filename: 'logs/rejections.log' }),
-  ],
+export const winstonConfig = (serviceName: string) => {
+  return {
+    transports: [
+      new winston.transports.Console({
+        format: isDevelopment
+          ? consoleFormat(serviceName)
+          : combine(timestamp(), json()),
+        level: isDevelopment ? 'info' : 'debug',
+      }),
+      new winston.transports.File({
+        filename: 'logs/error.log',
+        level: 'error',
+        format: fileFormat,
+      }),
+      new winston.transports.File({
+        filename: 'logs/combined.log',
+        format: fileFormat,
+      }),
+    ],
+    exceptionHandlers: [
+      new winston.transports.File({ filename: 'logs/exceptions.log' }),
+    ],
+    rejectionHandlers: [
+      new winston.transports.File({ filename: 'logs/rejections.log' }),
+    ],
+  }
 }
 
 export { colors, httpMethodColors, statusCodeColors, getDurationColor }

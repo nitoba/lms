@@ -39,7 +39,7 @@ import { LoggerModule } from './shared/logger/logger.module'
       }),
     }),
     PersistenceModule,
-    LoggerModule,
+    LoggerModule.register({ serviceName: 'LMS-API' }),
     AuthModule,
     AssessmentModule,
     ContentModule,

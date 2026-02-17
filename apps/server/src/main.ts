@@ -18,7 +18,7 @@ async function bootstrap() {
   const port = process.env.PORT ?? 3333
   await app.listen(port)
 
-  console.log(
+  logger.log(
     `\x1b[32m✓\x1b[0m Application is running on: \x1b[36mhttp://localhost:${port}\x1b[0m`,
   )
 }
