@@ -1,6 +1,8 @@
 export type CreateUploadTargetInput = {
   objectPath: string
   mimeType?: string
+  bucket?: string
+  expiresInSeconds?: number
 }
 
 export type ContentUploadTarget = {
@@ -11,6 +13,53 @@ export type ContentUploadTarget = {
   objectPath: string
   publicUrl: string | null
   cdnUrl: string | null
+  expiresAt: Date
+}
+
+export type CreateDownloadTargetInput = {
+  objectPath: string
+  bucket?: string
+  expiresInSeconds?: number
+}
+
+export type ContentDownloadTarget = {
+  method: 'GET'
+  downloadUrl: string
+  bucket: string
+  objectPath: string
+  expiresAt: Date
+}
+
+export type UploadObjectInput = {
+  objectPath: string
+  contentType?: string
+  cacheControl?: string
+  body: Uint8Array
+  bucket?: string
+}
+
+export type UploadedObject = {
+  bucket: string
+  objectPath: string
+  publicUrl: string | null
+  cdnUrl: string | null
+}
+
+export type DeleteObjectInput = {
+  objectPath: string
+  bucket?: string
+}
+
+export type GetObjectMetadataInput = {
+  objectPath: string
+  bucket?: string
+}
+
+export type ContentObjectMetadata = {
+  eTag: string | null
+  contentType: string | null
+  sizeBytes: number | null
+  lastModifiedAt: Date | null
 }
 
 export type BuildObjectPathInput = {
@@ -29,5 +78,15 @@ export abstract class IContentStorage {
     input: CreateUploadTargetInput,
   ): Promise<ContentUploadTarget>
 
-  abstract deleteObject(objectPath: string): Promise<void>
+  abstract createDownloadTarget(
+    input: CreateDownloadTargetInput,
+  ): Promise<ContentDownloadTarget>
+
+  abstract uploadObject(input: UploadObjectInput): Promise<UploadedObject>
+
+  abstract deleteObject(input: DeleteObjectInput): Promise<void>
+
+  abstract getObjectMetadata(
+    input: GetObjectMetadataInput,
+  ): Promise<ContentObjectMetadata | null>
 }

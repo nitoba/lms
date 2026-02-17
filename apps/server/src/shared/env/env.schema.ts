@@ -21,17 +21,46 @@ export const emailSchema = z.object({
 
 export const storageSchema = z.object({
   STORAGE_PROVIDER: z.enum(['minio', 'r2']).optional(),
+  STORAGE_ENDPOINT: z.url().optional(),
   STORAGE_BUCKET: z.string().min(1).optional(),
-  MINIO_ENDPOINT: z.url().optional(),
-  MINIO_PUBLIC_BASE_URL: z.url().optional(),
-  MINIO_BUCKET: z.string().min(1).optional(),
-  MINIO_ACCESS_KEY: z.string().min(1).optional(),
-  MINIO_SECRET_KEY: z.string().min(1).optional(),
-  R2_ENDPOINT: z.url().optional(),
-  R2_PUBLIC_BASE_URL: z.url().optional(),
-  R2_BUCKET: z.string().min(1).optional(),
-  R2_ACCESS_KEY_ID: z.string().min(1).optional(),
-  R2_SECRET_ACCESS_KEY: z.string().min(1).optional(),
+  STORAGE_PUBLIC_BASE_URL: z.url().optional(),
+  STORAGE_REGION: z.string().min(1).optional(),
+  STORAGE_FORCE_PATH_STYLE: z.coerce.boolean().optional(),
+  STORAGE_ACCESS_KEY_ID: z.string().min(1).optional(),
+  STORAGE_SECRET_ACCESS_KEY: z.string().min(1).optional(),
+  STORAGE_PRESIGNED_UPLOAD_EXPIRES_IN_SECONDS: z.coerce
+    .number()
+    .int()
+    .min(60)
+    .max(604800)
+    .optional(),
+  CONTENT_MAX_UPLOAD_SIZE_BYTES: z.coerce.number().int().positive().optional(),
+})
+
+export const queueSchema = z.object({
+  REDIS_HOST: z.string().min(1).optional(),
+  REDIS_PORT: z.coerce.number().int().min(1).max(65535).optional(),
+  REDIS_USERNAME: z.string().optional(),
+  REDIS_PASSWORD: z.string().optional(),
+  REDIS_DB: z.coerce.number().int().min(0).optional(),
+  REDIS_TLS_ENABLED: z.coerce.boolean().optional(),
+  CONTENT_PROCESSING_QUEUE_CONCURRENCY: z.coerce
+    .number()
+    .int()
+    .positive()
+    .max(50)
+    .optional(),
+  CONTENT_PROCESSING_JOB_ATTEMPTS: z.coerce
+    .number()
+    .int()
+    .positive()
+    .max(20)
+    .optional(),
+  CONTENT_PROCESSING_CALLBACK_TOKEN: z.string().min(16).optional(),
+  CONTENT_PROCESSING_WEBHOOK_URL: z.url().optional(),
+  CONTENT_PROCESSING_WEBHOOK_SECRET: z.string().min(1).optional(),
+  CONTENT_FFMPEG_PATH: z.string().min(1).optional(),
+  CONTENT_FFPROBE_PATH: z.string().min(1).optional(),
 })
 
 export const envSchema = z.object({
@@ -39,6 +68,7 @@ export const envSchema = z.object({
   ...authSchema.shape,
   ...emailSchema.shape,
   ...storageSchema.shape,
+  ...queueSchema.shape,
 })
 
 export type Env = z.infer<typeof envSchema>

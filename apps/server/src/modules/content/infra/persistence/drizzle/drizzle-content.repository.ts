@@ -1,24 +1,28 @@
 import { Inject, Injectable } from '@nestjs/common'
-import { and, asc, desc, eq } from 'drizzle-orm'
+import { and, asc, desc, eq, or } from 'drizzle-orm'
 import type { PostgresJsDatabase } from 'drizzle-orm/postgres-js'
 import {
   ContentFileDetailsDto,
   ContentFileDto,
+  ProcessingJobDto,
   SubtitleDto,
   ThumbnailDto,
   VideoVersionDto,
 } from '@/modules/content/contracts/dto/content.dto'
 import {
   CreateContentFileInput,
+  CreateProcessingJobInput,
   CreateSubtitleInput,
   CreateThumbnailInput,
   CreateVideoVersionInput,
   IContentRepository,
   ListContentFilesInput,
   UpdateContentFileInput,
+  UpdateProcessingJobInput,
 } from '@/modules/content/domain/repositories/content-repository.abstract'
 import {
   files,
+  processingJobs,
   subtitles,
   thumbnails,
   videoVersions,
@@ -66,6 +70,8 @@ export class DrizzleContentRepository implements IContentRepository {
     const [updated] = await this.db
       .update(files)
       .set({
+        mimeType: input.mimeType,
+        fileSize: input.fileSize,
         durationSeconds: input.durationSeconds,
         processingStatus: input.processingStatus,
         processingProgress: input.processingProgress,
@@ -246,6 +252,104 @@ export class DrizzleContentRepository implements IContentRepository {
     return this.toThumbnailDto(created)
   }
 
+  async createProcessingJob(
+    input: CreateProcessingJobInput,
+  ): Promise<ProcessingJobDto> {
+    const [created] = await this.db
+      .insert(processingJobs)
+      .values({
+        fileId: input.fileId,
+        jobType: input.jobType,
+        status: input.status ?? 'queued',
+        progress: input.progress ?? 0,
+        workerId: input.workerId,
+        result: input.result ?? {},
+        error: input.error,
+        attempts: input.attempts ?? 0,
+        maxAttempts: input.maxAttempts ?? 3,
+        metadata: input.metadata ?? {},
+      })
+      .returning()
+
+    return this.toProcessingJobDto(created)
+  }
+
+  async findActiveProcessingJob(
+    fileId: string,
+    jobType: string,
+  ): Promise<ProcessingJobDto | null> {
+    const [row] = await this.db
+      .select()
+      .from(processingJobs)
+      .where(
+        and(
+          eq(processingJobs.fileId, fileId),
+          eq(processingJobs.jobType, jobType),
+          or(
+            eq(processingJobs.status, 'queued'),
+            eq(processingJobs.status, 'processing'),
+          ),
+        ),
+      )
+      .orderBy(desc(processingJobs.createdAt))
+      .limit(1)
+
+    if (!row) {
+      return null
+    }
+
+    return this.toProcessingJobDto(row)
+  }
+
+  async findProcessingJobById(jobId: string): Promise<ProcessingJobDto | null> {
+    const [row] = await this.db
+      .select()
+      .from(processingJobs)
+      .where(eq(processingJobs.id, jobId))
+      .limit(1)
+
+    if (!row) {
+      return null
+    }
+
+    return this.toProcessingJobDto(row)
+  }
+
+  async listProcessingJobs(fileId: string): Promise<ProcessingJobDto[]> {
+    const rows = await this.db
+      .select()
+      .from(processingJobs)
+      .where(eq(processingJobs.fileId, fileId))
+      .orderBy(desc(processingJobs.createdAt))
+
+    return rows.map((row) => this.toProcessingJobDto(row))
+  }
+
+  async updateProcessingJob(
+    jobId: string,
+    input: UpdateProcessingJobInput,
+  ): Promise<ProcessingJobDto> {
+    const [updated] = await this.db
+      .update(processingJobs)
+      .set({
+        status: input.status,
+        progress: input.progress,
+        startedAt: input.startedAt,
+        completedAt: input.completedAt,
+        workerId: input.workerId,
+        result: input.result,
+        error: input.error,
+        attempts: input.attempts,
+        maxAttempts: input.maxAttempts,
+        metadata: input.metadata,
+        updatedAt: new Date(),
+      })
+      .where(eq(processingJobs.id, jobId))
+      .returning()
+
+    return this.toProcessingJobDto(updated)
+  }
+
   private toContentFileDto(row: typeof files.$inferSelect): ContentFileDto {
     return {
       id: row.id,
@@ -316,6 +420,28 @@ export class DrizzleContentRepository implements IContentRepository {
       cdnUrl: row.cdnUrl ?? null,
       timestampSeconds: row.timestampSeconds ?? null,
       createdAt: row.createdAt ?? null,
+    }
+  }
+
+  private toProcessingJobDto(
+    row: typeof processingJobs.$inferSelect,
+  ): ProcessingJobDto {
+    return {
+      id: row.id,
+      fileId: row.fileId,
+      jobType: row.jobType,
+      status: row.status as ProcessingJobDto['status'],
+      progress: row.progress ?? 0,
+      startedAt: row.startedAt ?? null,
+      completedAt: row.completedAt ?? null,
+      workerId: row.workerId ?? null,
+      result: toRecord(row.result),
+      error: row.error ?? null,
+      attempts: row.attempts ?? 0,
+      maxAttempts: row.maxAttempts ?? 3,
+      metadata: toRecord(row.metadata),
+      createdAt: row.createdAt ?? null,
+      updatedAt: row.updatedAt ?? null,
     }
   }
 }

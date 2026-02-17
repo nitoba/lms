@@ -2,6 +2,9 @@ import {
   ContentFileDetailsDto,
   ContentFileDto,
   ContentProcessingStatus,
+  ProcessingJobDto,
+  ProcessingJobStatus,
+  ProcessingJobType,
   SubtitleDto,
   ThumbnailDto,
   VideoVersionDto,
@@ -36,6 +39,8 @@ export type ListContentFilesInput = {
 }
 
 export type UpdateContentFileInput = {
+  mimeType?: string
+  fileSize?: number
   durationSeconds?: number
   processingStatus?: ContentProcessingStatus
   processingProgress?: number
@@ -73,6 +78,32 @@ export type CreateThumbnailInput = {
   timestampSeconds?: number
 }
 
+export type CreateProcessingJobInput = {
+  fileId: string
+  jobType: ProcessingJobType | string
+  status?: ProcessingJobStatus
+  progress?: number
+  workerId?: string
+  result?: Record<string, unknown>
+  error?: string
+  attempts?: number
+  maxAttempts?: number
+  metadata?: Record<string, unknown>
+}
+
+export type UpdateProcessingJobInput = {
+  status?: ProcessingJobStatus
+  progress?: number
+  startedAt?: Date | null
+  completedAt?: Date | null
+  workerId?: string | null
+  result?: Record<string, unknown>
+  error?: string | null
+  attempts?: number
+  maxAttempts?: number
+  metadata?: Record<string, unknown>
+}
+
 export abstract class IContentRepository {
   abstract createFile(input: CreateContentFileInput): Promise<ContentFileDto>
   abstract updateFile(
@@ -101,4 +132,19 @@ export abstract class IContentRepository {
     fileId: string,
     input: CreateThumbnailInput,
   ): Promise<ThumbnailDto>
+  abstract createProcessingJob(
+    input: CreateProcessingJobInput,
+  ): Promise<ProcessingJobDto>
+  abstract findActiveProcessingJob(
+    fileId: string,
+    jobType: ProcessingJobType | string,
+  ): Promise<ProcessingJobDto | null>
+  abstract findProcessingJobById(
+    jobId: string,
+  ): Promise<ProcessingJobDto | null>
+  abstract listProcessingJobs(fileId: string): Promise<ProcessingJobDto[]>
+  abstract updateProcessingJob(
+    jobId: string,
+    input: UpdateProcessingJobInput,
+  ): Promise<ProcessingJobDto>
 }

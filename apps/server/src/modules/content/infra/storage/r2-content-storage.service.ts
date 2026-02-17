@@ -1,92 +1,26 @@
 import { Injectable } from '@nestjs/common'
-import {
-  BuildObjectPathInput,
-  ContentUploadTarget,
-  CreateUploadTargetInput,
-  IContentStorage,
-} from '@/modules/content/domain/services/content-storage.abstract'
+import { S3CompatibleContentStorageService } from '@/modules/content/infra/storage/s3-compatible-content-storage.service'
 import { EnvService } from '@/shared/env/env.service'
 
 @Injectable()
-export class R2ContentStorageService implements IContentStorage {
-  readonly provider = 'r2'
+export class R2ContentStorageService extends S3CompatibleContentStorageService {
+  constructor(envService: EnvService) {
+    const bucket = envService.get('STORAGE_BUCKET') ?? ''
+    const endpoint = envService.get('STORAGE_ENDPOINT') ?? ''
 
-  constructor(private readonly envService: EnvService) {}
-
-  createObjectPath(input: BuildObjectPathInput): string {
-    const extension = this.extractExtension(input.originalFilename)
-    const entityScope =
-      input.entityType && input.entityId
-        ? `${input.entityType}/${input.entityId}`
-        : `users/${input.uploadedBy}`
-
-    return `${entityScope}/${Bun.randomUUIDv7()}${extension}`
-  }
-
-  async createUploadTarget(
-    input: CreateUploadTargetInput,
-  ): Promise<ContentUploadTarget> {
-    const bucket =
-      this.envService.get('R2_BUCKET') ??
-      this.envService.get('STORAGE_BUCKET') ??
-      'lms-content'
-    const endpoint = this.normalizeBaseUrl(this.resolveEndpoint())
-    const objectPath = this.normalizePath(input.objectPath)
-    const uploadUrl = `${endpoint}/${bucket}/${objectPath}`
-    const publicBase =
-      this.envService.get('R2_PUBLIC_BASE_URL') ??
-      this.envService.get('R2_ENDPOINT')
-    const publicUrl = publicBase
-      ? `${this.normalizeBaseUrl(publicBase)}/${bucket}/${objectPath}`
-      : null
-
-    return {
-      method: 'PUT',
-      uploadUrl,
-      headers: {
-        'Content-Type': input.mimeType ?? 'application/octet-stream',
-      },
-      bucket,
-      objectPath,
-      publicUrl,
-      cdnUrl: publicUrl,
-    }
-  }
-
-  async deleteObject(_: string): Promise<void> {
-    return
-  }
-
-  private resolveEndpoint(): string {
-    const endpoint = this.envService.get('R2_ENDPOINT')
-
-    if (endpoint) {
-      return endpoint
-    }
-
-    return 'https://example-account-id.r2.cloudflarestorage.com'
-  }
-
-  private extractExtension(originalFilename: string): string {
-    const normalized = originalFilename.trim()
-    const lastDotIndex = normalized.lastIndexOf('.')
-
-    if (lastDotIndex <= 0 || lastDotIndex === normalized.length - 1) {
-      return ''
-    }
-
-    return normalized.slice(lastDotIndex).toLowerCase()
-  }
-
-  private normalizeBaseUrl(value: string): string {
-    return value.replace(/\/+$/, '')
-  }
-
-  private normalizePath(value: string): string {
-    return value
-      .replace(/^\/+/, '')
-      .split('/')
-      .map((segment) => encodeURIComponent(segment))
-      .join('/')
+    super({
+      provider: 'r2',
+      endpoint,
+      region: envService.get('STORAGE_REGION') ?? 'auto',
+      defaultBucket: bucket,
+      forcePathStyle: envService.get('STORAGE_FORCE_PATH_STYLE') ?? true,
+      accessKeyId: envService.get('STORAGE_ACCESS_KEY_ID'),
+      secretAccessKey: envService.get('STORAGE_SECRET_ACCESS_KEY'),
+      requireExplicitCredentials: true,
+      publicBaseUrl: envService.get('STORAGE_PUBLIC_BASE_URL') ?? undefined,
+      presignedUploadExpiresInSeconds: envService.get(
+        'STORAGE_PRESIGNED_UPLOAD_EXPIRES_IN_SECONDS',
+      ),
+    })
   }
 }

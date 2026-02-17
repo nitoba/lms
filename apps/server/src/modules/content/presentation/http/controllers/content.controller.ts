@@ -95,6 +95,15 @@ export class ContentController {
     return this.contentService.createVideoVersion(id, session.user.id, body)
   }
 
+  @Get(':id/jobs')
+  @RequirePermission('content', 'read', 'params.id')
+  async listProcessingJobs(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Session() session: UserSession,
+  ) {
+    return this.contentService.listProcessingJobsForUser(id, session.user.id)
+  }
+
   @Post(':id/subtitles')
   @RequirePermission('content', 'upload', 'params.id')
   async createSubtitle(
