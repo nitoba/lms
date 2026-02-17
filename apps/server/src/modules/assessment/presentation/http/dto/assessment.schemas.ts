@@ -40,43 +40,47 @@ export const createAssessmentSchema = z.object({
 
 export const updateAssessmentSchema = createAssessmentSchema.partial()
 
-export const createQuestionSchema = z
-  .object({
-    questionType: questionTypeSchema,
-    questionText: z.string().trim().min(3),
-    explanation: z.string().trim().optional(),
-    points: z.coerce.number().min(0).default(1),
-    orderIndex: z.coerce.number().int().positive().optional(),
-    metadata: z.record(z.string(), z.unknown()).optional(),
-    options: z.array(optionSchema).optional(),
-  })
-  .superRefine((value, ctx) => {
-    if (
-      value.questionType === 'multiple_choice' ||
-      value.questionType === 'true_false'
-    ) {
-      if (!value.options || value.options.length < 2) {
-        ctx.addIssue({
-          code: z.ZodIssueCode.custom,
-          message: 'Choice questions require at least 2 options',
-          path: ['options'],
-        })
-      }
+const questionBaseSchema = z.object({
+  questionType: questionTypeSchema,
+  questionText: z.string().trim().min(3),
+  explanation: z.string().trim().optional(),
+  points: z.coerce.number().min(0).default(1),
+  orderIndex: z.coerce.number().int().positive().optional(),
+  metadata: z.record(z.string(), z.unknown()).optional(),
+  options: z.array(optionSchema).optional(),
+})
 
-      const correctCount =
-        value.options?.filter((option) => option.isCorrect).length ?? 0
-
-      if (correctCount < 1) {
-        ctx.addIssue({
-          code: z.ZodIssueCode.custom,
-          message: 'At least one option must be marked as correct',
-          path: ['options'],
-        })
-      }
+const questionValidationRefinement = (value: any, ctx: z.RefinementCtx) => {
+  if (
+    value.questionType === 'multiple_choice' ||
+    value.questionType === 'true_false'
+  ) {
+    if (!value.options || value.options.length < 2) {
+      ctx.addIssue({
+        code: 'custom',
+        message: 'Choice questions require at least 2 options',
+        path: ['options'],
+      })
     }
-  })
 
-export const updateQuestionSchema = createQuestionSchema
+    const correctCount =
+      value.options?.filter((option: any) => option.isCorrect).length ?? 0
+
+    if (correctCount < 1) {
+      ctx.addIssue({
+        code: 'custom',
+        message: 'At least one option must be marked as correct',
+        path: ['options'],
+      })
+    }
+  }
+}
+
+export const createQuestionSchema = questionBaseSchema.superRefine(
+  questionValidationRefinement,
+)
+
+export const updateQuestionSchema = questionBaseSchema
   .partial()
   .superRefine((value, ctx) => {
     if (
@@ -86,19 +90,18 @@ export const updateQuestionSchema = createQuestionSchema
     ) {
       if (value.options.length < 2) {
         ctx.addIssue({
-          code: z.ZodIssueCode.custom,
+          code: 'custom',
           message: 'Choice questions require at least 2 options',
           path: ['options'],
         })
       }
 
-      const correctCount = value.options.filter(
-        (option) => option.isCorrect,
-      ).length
+      const correctCount =
+        value.options.filter((option: any) => option.isCorrect).length ?? 0
 
       if (correctCount < 1) {
         ctx.addIssue({
-          code: z.ZodIssueCode.custom,
+          code: 'custom',
           message: 'At least one option must be marked as correct',
           path: ['options'],
         })
