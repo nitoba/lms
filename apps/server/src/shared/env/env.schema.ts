@@ -13,16 +13,16 @@ export const authSchema = z.object({
 })
 
 export const emailSchema = z.object({
-  EMAIL_PROVIDER: z.enum(['console', 'resend']).optional(),
+  EMAIL_PROVIDER: z.enum(['console', 'resend']).optional().prefault('console'),
   EMAIL_FROM: z.email().optional(),
   EMAIL_REPLY_TO: z.email().optional(),
   RESEND_API_KEY: z.string().optional(),
 })
 
 export const storageSchema = z.object({
-  STORAGE_PROVIDER: z.enum(['minio', 'r2']).optional(),
+  STORAGE_PROVIDER: z.enum(['minio', 'r2']).optional().prefault('minio'),
   STORAGE_ENDPOINT: z.url().optional(),
-  STORAGE_BUCKET: z.string().min(1).optional(),
+  STORAGE_BUCKET: z.string().min(1).optional().default('lms'),
   STORAGE_PUBLIC_BASE_URL: z.url().optional(),
   STORAGE_REGION: z.string().min(1).optional(),
   STORAGE_FORCE_PATH_STYLE: z.coerce.boolean().optional(),
@@ -38,11 +38,17 @@ export const storageSchema = z.object({
 })
 
 export const queueSchema = z.object({
-  REDIS_HOST: z.string().min(1).optional(),
-  REDIS_PORT: z.coerce.number().int().min(1).max(65535).optional(),
+  REDIS_HOST: z.string().min(1).default('localhost'),
+  REDIS_PORT: z.coerce
+    .number()
+    .int()
+    .min(1)
+    .max(65535)
+    .optional()
+    .default(6379),
   REDIS_USERNAME: z.string().optional(),
   REDIS_PASSWORD: z.string().optional(),
-  REDIS_DB: z.coerce.number().int().min(0).optional(),
+  REDIS_DB: z.coerce.number().int().min(0).optional().default(0),
   REDIS_TLS_ENABLED: z.coerce.boolean().optional(),
   CONTENT_PROCESSING_QUEUE_CONCURRENCY: z.coerce
     .number()

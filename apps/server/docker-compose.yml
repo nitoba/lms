@@ -28,6 +28,24 @@ services:
     volumes:
       - lms_redis_data:/bitnami/redis/data
 
+  lms-storage:
+    image: public.ecr.aws/bitnami/minio:2025.10.15
+    container_name: lms-storage
+    environment:
+      - MINIO_ROOT_USER=docker
+      - MINIO_ROOT_PASSWORD=docker_minio
+      - MINIO_SERVER_ACCESS_KEY=docker
+      - MINIO_SERVER_SECRET_KEY=docker
+      - MINIO_DEFAULT_BUCKETS=lms
+      - MINIO_BROWSER=on
+    ports:
+      - "9000:9000"
+      - "9001:9001"
+    volumes:
+      - lms_storage_data:/bitnami/minio/data
+
 volumes:
   lms_db_data:
   lms_redis_data:
+  lms_storage_data:
+    driver: local
