@@ -8,7 +8,11 @@
   "scripts": {
     "build": "nest build",
     "start": "nest start",
+    "start:api": "nest start",
+    "start:worker": "bun ./src/main.worker.ts",
     "dev": "bun --watch ./src/main.ts",
+    "dev:api": "bun --watch ./src/main.ts",
+    "dev:worker": "bun --watch ./src/main.worker.ts",
     "start:debug": "nest start --debug --watch",
     "start:prod": "node dist/main",
     "db:push": "drizzle-kit push",

@@ -18,5 +18,16 @@ services:
       timeout: 5s
       retries: 5
 
+  lms-redis:
+    image: public.ecr.aws/bitnami/redis:8.6.0
+    container_name: lms-redis
+    environment:
+      - ALLOW_EMPTY_PASSWORD=yes
+    ports:
+      - "6379:6379"
+    volumes:
+      - lms_redis_data:/bitnami/redis/data
+
 volumes:
   lms_db_data:
+  lms_redis_data:

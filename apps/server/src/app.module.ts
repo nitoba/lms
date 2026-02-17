@@ -13,8 +13,7 @@ import { ProgressModule } from './modules/progress/progress.module'
 import { EnvModule } from './shared/env/env.module'
 import { EnvService } from './shared/env/env.service'
 import { GlobalExceptionFilter } from './shared/http/filters/global-exceptions.filter'
-import { IEventBus } from './shared/infra/event-bus/event-bus'
-import { InMemoryEventBus } from './shared/infra/event-bus/in-memory-event-bus'
+import { EventBusModule } from './shared/infra/event-bus/event-bus.module'
 import {
   DB_CONNECTION,
   PersistenceModule,
@@ -25,6 +24,7 @@ import { LoggerModule } from './shared/logger/logger.module'
 @Module({
   imports: [
     EnvModule,
+    EventBusModule,
     BullModule.forRootAsync({
       inject: [EnvService],
       useFactory: (envService: EnvService) => ({
@@ -59,11 +59,6 @@ import { LoggerModule } from './shared/logger/logger.module'
     }),
   ],
   providers: [
-    InMemoryEventBus,
-    {
-      provide: IEventBus,
-      useExisting: InMemoryEventBus,
-    },
     {
       provide: APP_FILTER,
       useClass: GlobalExceptionFilter,
