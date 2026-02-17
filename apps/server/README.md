@@ -1346,7 +1346,7 @@ PUT    /api/notifications/preferences
 **Responsabilidades:**
 
 - Upload de arquivos e vídeos
-- Armazenamento em S3/MinIO
+- Armazenamento em S3/MinIO usando Cloudflare R2 em prod e MinIO Localmente
 - Geração de thumbnails
 - Streaming de vídeo
 - Controle de acesso

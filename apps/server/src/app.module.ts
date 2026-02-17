@@ -5,6 +5,7 @@ import { TransactionalAdapterDrizzleOrm } from '@nestjs-cls/transactional-adapte
 import { ClsModule } from 'nestjs-cls'
 import { AssessmentModule } from './modules/assessment/assessment.module'
 import { AuthModule } from './modules/auth/auth.module'
+import { ContentModule } from './modules/content/content.module'
 import { CoursesModule } from './modules/courses/courses.module'
 import { NotificationsModule } from './modules/notifications/notifications.module'
 import { ProgressModule } from './modules/progress/progress.module'
@@ -26,6 +27,7 @@ import { LoggerModule } from './shared/logger/logger.module'
     LoggerModule,
     AuthModule,
     AssessmentModule,
+    ContentModule,
     CoursesModule,
     NotificationsModule,
     ProgressModule,
