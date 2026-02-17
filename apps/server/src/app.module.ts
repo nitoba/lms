@@ -6,6 +6,7 @@ import { ClsModule } from 'nestjs-cls'
 import { AssessmentModule } from './modules/assessment/assessment.module'
 import { AuthModule } from './modules/auth/auth.module'
 import { CoursesModule } from './modules/courses/courses.module'
+import { NotificationsModule } from './modules/notifications/notifications.module'
 import { ProgressModule } from './modules/progress/progress.module'
 import { EnvModule } from './shared/env/env.module'
 import { GlobalExceptionFilter } from './shared/http/filters/global-exceptions.filter'
@@ -26,6 +27,7 @@ import { LoggerModule } from './shared/logger/logger.module'
     AuthModule,
     AssessmentModule,
     CoursesModule,
+    NotificationsModule,
     ProgressModule,
     ClsModule.forRoot({
       global: true,

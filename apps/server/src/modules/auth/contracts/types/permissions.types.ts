@@ -61,6 +61,12 @@ export type AppPermissionsDefinition = {
     action: 'create' | 'read' | 'update' | 'delete' | 'grade'
   }
 
+  // Notifications
+  notification: {
+    dataType: any
+    action: 'send' | 'read' | 'delete' | 'mark_read' | 'update_preferences'
+  }
+
   // Content
   content: {
     dataType: any
