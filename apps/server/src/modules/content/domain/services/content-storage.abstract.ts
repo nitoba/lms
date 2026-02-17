@@ -1,3 +1,5 @@
+import type { Readable } from 'node:stream'
+
 export type CreateUploadTargetInput = {
   objectPath: string
   mimeType?: string
@@ -34,7 +36,7 @@ export type UploadObjectInput = {
   objectPath: string
   contentType?: string
   cacheControl?: string
-  body: Uint8Array
+  body: Uint8Array | Readable
   bucket?: string
 }
 

@@ -56,6 +56,12 @@ export const queueSchema = z.object({
     .positive()
     .max(20)
     .optional(),
+  CONTENT_PROCESSING_SOURCE_URL_EXPIRES_IN_SECONDS: z.coerce
+    .number()
+    .int()
+    .min(60)
+    .max(604800)
+    .optional(),
   CONTENT_PROCESSING_CALLBACK_TOKEN: z.string().min(16).optional(),
   CONTENT_PROCESSING_WEBHOOK_URL: z.url().optional(),
   CONTENT_PROCESSING_WEBHOOK_SECRET: z.string().min(1).optional(),

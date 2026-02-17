@@ -1,13 +1,7 @@
 import { execFile, spawn } from 'node:child_process'
 import { randomUUID } from 'node:crypto'
-import {
-  mkdir,
-  mkdtemp,
-  readdir,
-  readFile,
-  rm,
-  writeFile,
-} from 'node:fs/promises'
+import { createReadStream } from 'node:fs'
+import { mkdir, mkdtemp, readdir, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join, relative } from 'node:path'
 import { promisify } from 'node:util'
@@ -57,19 +51,15 @@ export class ContentTranscodingService {
   async transcodeVideoToHls(input: TranscodeInput): Promise<TranscodeOutput> {
     const ffmpegPath = this.envService.get('CONTENT_FFMPEG_PATH') ?? 'ffmpeg'
     const ffprobePath = this.envService.get('CONTENT_FFPROBE_PATH') ?? 'ffprobe'
+    const sourceInputUrl = await this.createSourceInputUrl({
+      bucket: input.storageBucket,
+      objectPath: input.storagePath,
+    })
 
     const workdir = await mkdtemp(join(tmpdir(), 'lms-content-processing-'))
 
     try {
-      const sourcePath = join(workdir, 'source.mp4')
-
-      await this.downloadSourceVideo({
-        bucket: input.storageBucket,
-        objectPath: input.storagePath,
-        destinationPath: sourcePath,
-      })
-
-      const probe = await this.probeVideo(ffprobePath, sourcePath)
+      const probe = await this.probeVideo(ffprobePath, sourceInputUrl)
       const renditions = this.buildRenditionLadder(probe)
 
       const hlsRootDir = join(workdir, 'hls')
@@ -83,7 +73,7 @@ export class ContentTranscodingService {
 
       const processingPrefix = `processed/${input.fileId}/${randomUUID()}`
 
-      for (const rendition of renditions) {
+      for await (const rendition of renditions) {
         const renditionDirName = `${rendition.height}p`
         const renditionLocalDir = join(hlsRootDir, renditionDirName)
         await mkdir(renditionLocalDir, { recursive: true })
@@ -91,7 +81,7 @@ export class ContentTranscodingService {
         await this.runFfmpeg(ffmpegPath, [
           '-y',
           '-i',
-          sourcePath,
+          sourceInputUrl,
           '-map',
           '0:v:0',
           '-map',
@@ -188,7 +178,7 @@ export class ContentTranscodingService {
           '-ss',
           `${thumbnailTimestamp}`,
           '-i',
-          sourcePath,
+          sourceInputUrl,
           '-frames:v',
           '1',
           '-vf',
@@ -247,30 +237,26 @@ export class ContentTranscodingService {
     }
   }
 
-  private async downloadSourceVideo(input: {
+  private async createSourceInputUrl(input: {
     bucket: string | null
     objectPath: string
-    destinationPath: string
-  }): Promise<void> {
+  }): Promise<string> {
+    const expiresInSeconds =
+      this.envService.get('CONTENT_PROCESSING_SOURCE_URL_EXPIRES_IN_SECONDS') ??
+      14400
+
     const target = await this.contentStorage.createDownloadTarget({
       bucket: input.bucket ?? undefined,
       objectPath: input.objectPath,
-      expiresInSeconds: 3600,
+      expiresInSeconds,
     })
 
-    const response = await fetch(target.downloadUrl)
-
-    if (!response.ok) {
-      throw new Error(`Failed to download source video: ${response.status}`)
-    }
-
-    const content = new Uint8Array(await response.arrayBuffer())
-    await writeFile(input.destinationPath, content)
+    return target.downloadUrl
   }
 
   private async probeVideo(
     ffprobePath: string,
-    sourcePath: string,
+    sourceInput: string,
   ): Promise<VideoProbeInfo> {
     const { stdout } = await execFileAsync(ffprobePath, [
       '-v',
@@ -279,7 +265,7 @@ export class ContentTranscodingService {
       'json',
       '-show_streams',
       '-show_format',
-      sourcePath,
+      sourceInput,
     ])
 
     const parsed = JSON.parse(stdout) as {
@@ -406,7 +392,7 @@ export class ContentTranscodingService {
     objectPath: string
     cacheControl?: string
   }): Promise<{ objectPath: string; cdnUrl: string | null }> {
-    const content = new Uint8Array(await readFile(input.localPath))
+    const content = createReadStream(input.localPath)
     const upload = await this.contentStorage.uploadObject({
       objectPath: input.objectPath,
       body: content,
